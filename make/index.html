@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Doodyllon card maker</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:#111;--card:#fff;--ink:#111;--muted:#666;--line:#ddd;--field:#f4f4f4;--acc:#c6ff3d;--warn:#d93a1e}
+@media (prefers-color-scheme:dark){:root{--bg:#0b0b0b;--card:#1b1b1b;--ink:#f4f4f4;--muted:#a5a5a5;--line:#333;--field:#242424;--warn:#ff7a5c}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.5 "Space Grotesk",system-ui,sans-serif;padding:20px;display:grid;place-items:start center}
+.card{width:min(480px,100%);background:var(--card);border-radius:22px;padding:24px 20px;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+h1{margin:0 0 4px;font-size:26px;line-height:1.1}
+.sub{margin:0 0 18px;color:var(--muted);font-size:14px}
+label{display:block;font-size:14px;color:var(--muted);margin:12px 0 4px}
+input{width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--field);color:var(--ink);font:16px "Space Grotesk",system-ui,sans-serif;padding:10px 12px}
+input:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.pair{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:8px}
+.extra{margin-top:8px}
+button{min-height:52px;border:0;border-radius:14px;font:700 17px "Space Grotesk",system-ui,sans-serif;cursor:pointer}
+.add{width:100%;margin-top:10px;background:transparent;color:var(--ink);border:1px dashed var(--line)}
+.out{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
+.link{font-size:14px;overflow-wrap:anywhere;background:var(--field);border-radius:12px;padding:10px 12px;margin:6px 0 8px;min-height:44px}
+.meta{font-size:13px;margin:0 0 12px;color:var(--muted)}
+.meta.bad{color:var(--warn);font-weight:700}
+.btns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.go{background:var(--acc);color:#111}
+.ghost{background:var(--field);color:var(--ink);display:grid;place-items:center;text-decoration:none;border-radius:14px;font-weight:700}
+.clear{width:100%;margin-top:8px;background:transparent;color:var(--muted);min-height:44px;font-size:15px}
+</style>
+</head>
+<body>
+<main class="card">
+  <h1>Card maker</h1>
+  <p class="sub">Fill in what the card should share. Blank fields are left off.</p>
+  <form id="f" autocomplete="off">
+    <label for="n">Name or business</label><input id="n" placeholder="Joe's Cards">
+    <label for="e">Email</label><input id="e" type="email" inputmode="email" placeholder="joe@email.com">
+    <label for="t">E-transfer email (if different)</label><input id="t" type="email" inputmode="email">
+    <label for="p">Phone</label><input id="p" type="tel" inputmode="tel" placeholder="519-555-0123">
+    <label for="w">Website</label><input id="w" inputmode="url" placeholder="joescards.ca">
+    <label for="i">Instagram</label><input id="i" placeholder="@joescards">
+    <div id="extras"></div>
+    <button type="button" class="add" id="add">+ Add another item</button>
+  </form>
+  <div class="out">
+    <label>Link to write with NFC Tools</label>
+    <div class="link" id="link"></div>
+    <p class="meta" id="meta"></p>
+    <div class="btns">
+      <button type="button" class="go" id="copy">Copy link</button>
+      <a class="ghost" id="test" href="#" target="_blank" rel="noopener">Test it</a>
+    </div>
+    <button type="button" class="clear" id="clear">Clear for next card</button>
+  </div>
+</main>
+<script>
+{
+  const BASE = 'https://doodyllon.github.io/tap/c/';
+  const ids = ['n','e','t','p','w','i'];
+  const $ = id => document.getElementById(id);
+  const extras = $('extras');
+  function addExtra(){
+    const d = document.createElement('div'); d.className = 'pair extra';
+    d.innerHTML = '<input class="xl" placeholder="Label (e.g. Whatnot)" aria-label="Item label"><input class="xv" placeholder="Value" aria-label="Item value">';
+    extras.appendChild(d); d.querySelector('input').focus();
+  }
+  function build(){
+    const q = new URLSearchParams();
+    for (const id of ids) { const v = $(id).value.trim(); if (v) q.append(id, v); }
+    for (const d of extras.children) {
+      const l = d.querySelector('.xl').value.trim().replace(/~/g,'-'), v = d.querySelector('.xv').value.trim();
+      if (l && v) q.append('c', l + '~' + v);
+    }
+    const s = q.toString().replace(/\+/g, '%20');
+    return s ? BASE + '?' + s : '';
+  }
+  function update(){
+    const url = build();
+    $('link').textContent = url || 'Fill in at least one field.';
+    $('test').href = url || '#';
+    const len = url.replace(/^https:\/\//, '').length;
+    const m = $('meta');
+    if (!url) { m.textContent = ''; m.className = 'meta'; return; }
+    if (len <= 132) { m.textContent = len + ' characters · fits NTAG213, 215 and 216 cards'; m.className = 'meta'; }
+    else if (len <= 490) { m.textContent = len + ' characters · too long for NTAG213, fits NTAG215 and 216'; m.className = 'meta bad'; }
+    else { m.textContent = len + ' characters · fits NTAG216 only, shorten something'; m.className = 'meta bad'; }
+  }
+  $('f').addEventListener('input', update);
+  $('add').addEventListener('click', () => { addExtra(); update(); });
+  $('test').addEventListener('click', e => { if (!build()) e.preventDefault(); });
+  $('copy').addEventListener('click', async () => {
+    const url = build(); if (!url) return;
+    const b = $('copy'); let ok = false;
+    try { await navigator.clipboard.writeText(url); ok = true; } catch(err) {
+      const t = document.createElement('textarea'); t.value = url; document.body.appendChild(t); t.select();
+      try { ok = document.execCommand('copy'); } catch(e2) {} t.remove();
+    }
+    b.textContent = ok ? 'Copied ✓' : 'Copy failed';
+    setTimeout(() => b.textContent = 'Copy link', 2000);
+  });
+  $('clear').addEventListener('click', () => { for (const id of ids) $(id).value = ''; extras.innerHTML = ''; update(); $('n').focus(); });
+  update();
+}
+</script>
+</body>
+</html>
