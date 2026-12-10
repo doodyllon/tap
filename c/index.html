@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Contact</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:#111;--card:#fff;--ink:#111;--muted:#666;--line:#e8e8e8;--acc:#c6ff3d}
+@media (prefers-color-scheme:dark){:root{--bg:#0b0b0b;--card:#1b1b1b;--ink:#f4f4f4;--muted:#a5a5a5;--line:#2c2c2c}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.5 "Space Grotesk",system-ui,sans-serif;display:grid;place-items:center;padding:20px}
+.card{width:min(440px,100%);background:var(--card);border-radius:22px;padding:28px 22px 22px;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+h1{margin:0 0 18px;font-size:26px;line-height:1.1;text-align:center}
+.row{border-top:1px solid var(--line);padding:16px 0}
+.row:last-child{padding-bottom:4px}
+.lbl{margin:0;font-size:14px;color:var(--muted)}
+.val{margin:2px 0 12px;font-size:clamp(18px,5.6vw,24px);font-weight:700;line-height:1.2;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
+button{width:100%;min-height:52px;border:0;border-radius:14px;background:var(--acc);color:#111;font:700 18px "Space Grotesk",system-ui,sans-serif;cursor:pointer;transition:transform .12s}
+button:active{transform:scale(.97)}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+button.done{background:var(--ink);color:var(--card)}
+.hint{margin:8px 0 0;font-size:13px;color:var(--muted);text-align:center;min-height:1.2em}
+.empty{text-align:center;color:var(--muted);margin:0}
+</style>
+</head>
+<body>
+<main class="card"><h1 id="name"></h1><div id="rows"></div></main>
+<script>
+{
+  const KEYS = {e:'Email', t:'E-transfer', p:'Phone', w:'Website', i:'Instagram'};
+  const q = new URLSearchParams(location.search);
+  const items = [];
+  for (const [k, v] of q) {
+    if (!v.trim() || k === 'n') continue;
+    if (KEYS[k]) items.push([KEYS[k], v.trim()]);
+    else if (k === 'c') { const j = v.indexOf('~'); if (j > 0) items.push([v.slice(0, j), v.slice(j + 1).trim()]); }
+  }
+  const name = (q.get('n') || '').trim();
+  const h1 = document.getElementById('name');
+  if (name) { h1.textContent = name; document.title = name; } else h1.remove();
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const rows = document.getElementById('rows');
+  rows.innerHTML = items.length ? items.map((it, n) => `
+    <div class="row">
+      <p class="lbl">${esc(it[0])}</p>
+      <p class="val" id="v${n}">${esc(it[1])}</p>
+      <button type="button" data-n="${n}">Copy ${esc(it[0].toLowerCase())}</button>
+      <p class="hint" id="h${n}" aria-live="polite"></p>
+    </div>`).join('') : '<p class="empty">This card has no info yet.</p>';
+  function fallback(text){
+    const t = document.createElement('textarea');
+    t.value = text; t.setAttribute('readonly',''); t.style.position='fixed'; t.style.opacity='0';
+    document.body.appendChild(t); t.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch(e) {}
+    t.remove(); return ok;
+  }
+  rows.addEventListener('click', async e => {
+    const btn = e.target.closest('button'); if (!btn) return;
+    const n = btn.dataset.n, el = document.getElementById('v'+n), hint = document.getElementById('h'+n);
+    const text = el.textContent.trim(), label = btn.dataset.label || (btn.dataset.label = btn.textContent);
+    let ok = false;
+    try { await navigator.clipboard.writeText(text); ok = true; } catch(err) { ok = fallback(text); }
+    if (ok) {
+      btn.textContent = 'Copied ✓'; btn.classList.add('done'); hint.textContent = '';
+      setTimeout(() => { btn.textContent = label; btn.classList.remove('done'); }, 2000);
+    } else {
+      const r = document.createRange(); r.selectNodeContents(el);
+      const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+      hint.textContent = 'Press and hold to copy.';
+    }
+  });
+}
+</script>
+</body>
+</html>
